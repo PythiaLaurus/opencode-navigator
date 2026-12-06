@@ -24,11 +24,10 @@ export function McpPanel(
     >
       <header style={{ padding: '8px 12px', display: 'flex', 'align-items': 'center', gap: '6px' }}>
         <strong style={{ flex: '1' }}>MCP</strong>
-        <Show when={props.runtime}>
+        <Show when={props.runtime} keyed>
           {(runtime) => (
             <Button size="small" variant="ghost" onClick={props.onMcpPresets}>
-              {matchingMcpPreset(runtime().catalogs.mcp.list(), runtime().catalogs.preferences.mcpPresets()) ??
-                'Preset'}
+              {matchingMcpPreset(runtime.catalogs.mcp.list(), runtime.catalogs.preferences.mcpPresets()) ?? 'Preset'}
             </Button>
           )}
         </Show>
@@ -43,6 +42,7 @@ export function McpPanel(
       <div style={{ padding: '0 12px 12px', 'overflow-y': 'auto', 'min-height': '0', flex: '1' }}>
         <Show
           when={props.runtime}
+          keyed
           fallback={
             <p role="status">
               <Loader size="small" /> Loading MCP…
@@ -52,10 +52,11 @@ export function McpPanel(
           {(runtime) => (
             <McpGuiContext.Provider
               value={{
-                ...props,
-                get runtime() {
-                  return runtime()
-                },
+                ui: props.ui,
+                runtime,
+                onMcpInformation: props.onMcpInformation,
+                onMcpPresets: props.onMcpPresets,
+                onCodeModeRouting: props.onCodeModeRouting,
               }}
             >
               <McpSectionBody />

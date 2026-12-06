@@ -37,3 +37,10 @@ export const NavigatorProfilesRpc = {
   },
   events: {},
 } as const satisfies Rpc.PortableDefinition
+
+// The MCP-only client needs read-only configured defaults, not profile writes.
+export const NavigatorDefaultsRpc = {
+  id: NavigatorProfilesRpc.id,
+  methods: { defaults: NavigatorProfilesRpc.methods.defaults },
+  events: {},
+} as const satisfies Rpc.PortableDefinition
