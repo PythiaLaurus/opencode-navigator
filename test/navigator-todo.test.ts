@@ -34,94 +34,34 @@ test('Navigator Todo persists isolated session lists and serializes simultaneous
   expect(events.map((event) => event.sessionID)).toEqual(['ses_one', 'ses_one', 'ses_two'])
 })
 
-test('the server preserves the previous Todo list as a read-only archive without a parallel agent tool', async () => {
-  const saved: NavigatorTodoState = { todos: [{ content: 'Previous task', status: 'pending' }], guidance: true }
-  const stored = new Map<string, unknown>([['session.todo.ses_one', saved]])
-  let disposed = 0
-  let methods!: Record<string, (input: unknown) => Promise<NavigatorTodoState>>
+test('the MCP-only server retains identity without Todo, quota or custom hooks', async () => {
+  const calls: string[] = []
   const host = {
     storage: {
-      get: async (key: string) => stored.get(key),
+      get: async () => {
+        calls.push('storage.get')
+      },
       set: async () => {
-        throw new Error('Archive must never write storage')
+        calls.push('storage.set')
       },
     },
     rpc: {
-      register: async (definition: { methods: object }, handlers: typeof methods) => {
-        expect(Object.keys(definition.methods)).toEqual(['list'])
-        methods = handlers
-
-        return {
-          dispose: async () => {
-            disposed++
-          },
-        }
-      },
-    },
-    tool: {
-      transform: async () => {
-        throw new Error('Native Todo must remain the host tool')
+      register: async () => {
+        calls.push('rpc.register')
       },
     },
     session: {
       hook: async () => {
-        throw new Error('Navigator Todo guidance must be retired')
+        calls.push('session.hook')
+      },
+    },
+    tool: {
+      transform: async () => {
+        calls.push('tool.transform')
       },
     },
   } as unknown as Plugin.Context
-  const dispose = await server.setup(host)
-
-  expect(await methods.list({ sessionID: 'ses_one' })).toEqual(saved)
-  expect((await methods.list({ sessionID: 'ses_two' })).todos).toEqual([])
-  expect(stored.get('session.todo.ses_one')).toBe(saved)
-  expect(stored.size).toBe(1)
-  await dispose?.()
-  expect(disposed).toBe(1)
-})
-
-test('the provider-quota server keeps its RPC and HTTP hooks independently of native Todo', async () => {
-  const registrations = new Map<string, Record<string, (input: unknown) => Promise<unknown>>>()
-  const hooks: string[] = []
-  const disposed: string[] = []
-  const host = {
-    storage: { get: async () => {} },
-    rpc: {
-      register: async (definition: { id: string }, methods: Record<string, (input: unknown) => Promise<unknown>>) => {
-        registrations.set(definition.id, methods)
-
-        return {
-          events: { emit: async () => {} },
-          dispose: async () => {
-            disposed.push(definition.id)
-          },
-        }
-      },
-    },
-    provider: { get: async () => ({}), list: async () => ({ data: [] }) },
-    integration: { connection: { active: async () => {} } },
-    session: {
-      hook: async (name: string) => {
-        hooks.push(name)
-
-        return {
-          dispose: async () => {
-            disposed.push(name)
-          },
-        }
-      },
-    },
-    event: {
-      async *subscribe() {
-        yield* []
-      },
-    },
-  } as unknown as Plugin.Context
-  const dispose = await server.setup(host)
-
-  expect(hooks).toEqual(['http.request', 'http.response'])
-  expect(Array.isArray(await registrations.get('opencode-navigator.quotas')!.capabilities({}))).toBe(true)
-  expect(Object.keys(registrations.get('opencode-navigator.todo')!)).toEqual(['list'])
-  await dispose?.()
-  expect(disposed).toContain('opencode-navigator.quotas')
-  expect(disposed).toContain('opencode-navigator.todo')
+  expect(server.id).toBe('opencode-navigator.todo-server')
+  await server.setup(host)
+  expect(calls).toEqual([])
 })

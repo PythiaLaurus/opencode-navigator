@@ -31,7 +31,6 @@ export function createCatalogViews(ports: {
 }) {
   const preferences = ports.preferences
   const [skillQuery, setSkillQuery] = createSignal('')
-  const [mcpQuery, setMcpQuery] = createSignal('')
   const [actionQuery, setActionQuery] = createSignal('')
   const actions = createMemo(() =>
     orderQuickActionIds(preferences.quickActionOrder(), preferences.favoriteQuickActions()).filter((id) =>
@@ -54,24 +53,13 @@ export function createCatalogViews(ports: {
       new Map(preferences.recentSkills().map((location, index) => [location, index])),
     ),
   )
-  const mcp = createMemo(() =>
-    buildMcpGroupedView(ports.mcp.list(), preferences.favoriteMcpServers(), preferences.mcpServerGroups()),
-  )
   const skillFiltered = createMemo(() =>
     skills().filter((item) => matchesFilter(skillQuery(), item.name, item.description, item.assignedGroup)),
-  )
-  const mcpFiltered = createMemo(() =>
-    mcp().filter((item) => matchesFilter(mcpQuery(), item.name, item.title, item.assignedGroup)),
   )
   const skillVisibility = createListVisibility({
     items: skillFiltered,
     limit: () => preferences.sectionItemLimit('skills'),
     resetKey: () => JSON.stringify([ports.scope, skillQuery()]),
-  })
-  const mcpVisibility = createListVisibility({
-    items: mcpFiltered,
-    limit: () => preferences.sectionItemLimit('mcp'),
-    resetKey: () => JSON.stringify([ports.scope, mcpQuery()]),
   })
 
   return {
@@ -90,14 +78,34 @@ export function createCatalogViews(ports: {
       visibility: skillVisibility,
       groups: () => [...new Set(skillVisibility.visible().map((item) => item.bucket))],
     },
-    mcp: {
-      all: mcp,
-      query: mcpQuery,
-      setQuery: setMcpQuery,
-      filtered: mcpFiltered,
-      visibility: mcpVisibility,
-      groups: () => [...new Set(mcpVisibility.visible().map((item) => item.bucket))],
-      bucket: (group: string) => mcp().filter((item) => item.bucket === group),
-    },
+    mcp: createMcpView(ports.mcp, preferences, ports.scope),
+  }
+}
+
+export function createMcpView(
+  controller: Pick<McpController, 'list'>,
+  preferences: Pick<PreferencesController, 'favoriteMcpServers' | 'mcpServerGroups' | 'sectionItemLimit'>,
+  scope: string,
+) {
+  const [query, setQuery] = createSignal('')
+  const all = createMemo(() =>
+    buildMcpGroupedView(controller.list(), preferences.favoriteMcpServers(), preferences.mcpServerGroups()),
+  )
+  const filtered = createMemo(() =>
+    all().filter((item) => matchesFilter(query(), item.name, item.title, item.assignedGroup)),
+  )
+  const visibility = createListVisibility({
+    items: filtered,
+    limit: () => preferences.sectionItemLimit('mcp'),
+    resetKey: () => JSON.stringify([scope, query()]),
+  })
+  return {
+    all,
+    query,
+    setQuery,
+    filtered,
+    visibility,
+    groups: () => [...new Set(visibility.visible().map((item) => item.bucket))],
+    bucket: (group: string) => all().filter((item) => item.bucket === group),
   }
 }

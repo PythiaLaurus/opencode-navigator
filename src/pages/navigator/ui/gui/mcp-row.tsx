@@ -4,13 +4,13 @@ import { mcpToggleAction } from '../../../../entities/mcp/model'
 import { GuiIconAction, GuiPendingSwitch } from '../../../../shared/ui/gui'
 
 import { CatalogRow } from './catalog-row'
-import { useNavigatorGui } from './context'
+import { useMcpGui } from './context'
 import { GuiMcpRoutingAction } from './mcp-routing-action'
 
 import type { McpItem } from '../../../../entities/mcp/model'
 
 export function GuiMcpRow(props: { item: McpItem }) {
-  const services = useNavigatorGui()
+  const services = useMcpGui()
   const catalogs = () => services.runtime.catalogs!
   const state = () => catalogs().mcp.serverState(props.item.name)
   const error = () => props.item.error || state().error?.message

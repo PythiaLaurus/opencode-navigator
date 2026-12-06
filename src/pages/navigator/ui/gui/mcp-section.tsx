@@ -4,17 +4,14 @@ import { matchingMcpPreset } from '../../../../entities/mcp/model'
 import { GuiIconAction } from '../../../../shared/ui/gui'
 
 import { GuiCodeModeSection } from './code-mode-activity'
-import { useNavigatorGui } from './context'
+import { useMcpGui, useNavigatorGui } from './context'
 import { GuiMcpGroup } from './mcp-group'
 import { MonitoringSection } from './section'
-import { SectionFilter } from './section-filter'
 
 export function McpSection() {
   const services = useNavigatorGui()
   const catalogs = () => services.runtime.catalogs!
   const view = () => catalogs().views.mcp
-  const state = () => catalogs().mcp.state()
-  const bulk = () => catalogs().mcp.bulkState()
   const matched = () => matchingMcpPreset(catalogs().mcp.list(), catalogs().preferences.mcpPresets())
   const Button = services.ui.Button
 
@@ -31,17 +28,47 @@ export function McpSection() {
         </Show>
       }
     >
+      <McpSectionBody />
+      <Show
+        when={
+          services.runtime.codeMode &&
+          catalogs().preferences.sections().code_mode &&
+          catalogs().preferences.codeModePlacement() === 'mcp'
+        }
+      >
+        <div style={{ 'margin-top': '12px' }}>
+          <GuiCodeModeSection />
+        </div>
+      </Show>
+    </MonitoringSection>
+  )
+}
+
+export function McpSectionBody() {
+  const services = useMcpGui()
+  const catalogs = () => services.runtime.catalogs
+  const view = () => catalogs().views.mcp
+  const state = () => catalogs().mcp.state()
+  const bulk = () => catalogs().mcp.bulkState()
+  const Button = services.ui.Button
+  const TextInput = services.ui.TextInput
+
+  return (
+    <>
       <Show
         when={catalogs().mcp.canChange?.('connect') === false || catalogs().mcp.canChange?.('disconnect') === false}
       >
         <p role="status">Some MCP connection actions are not supported here.</p>
       </Show>
-      <SectionFilter
-        label="Filter MCP"
-        placeholder="Filter servers and groups"
-        value={view().query()}
-        change={view().setQuery}
-      />
+      <div style={{ margin: '8px 0' }}>
+        <TextInput
+          label="Filter MCP"
+          placeholder="Filter servers and groups"
+          value={view().query()}
+          onInput={view().setQuery}
+          class="w-full"
+        />
+      </div>
       <Show when={state().error}>
         <p role="alert">{state().error?.message}</p>
         <GuiIconAction
@@ -86,17 +113,6 @@ export function McpSection() {
           {view().visibility.expanded() ? 'Show less' : `Show ${view().visibility.hiddenCount()} more`}
         </Button>
       </Show>
-      <Show
-        when={
-          services.runtime.codeMode &&
-          catalogs().preferences.sections().code_mode &&
-          catalogs().preferences.codeModePlacement() === 'mcp'
-        }
-      >
-        <div style={{ 'margin-top': '12px' }}>
-          <GuiCodeModeSection />
-        </div>
-      </Show>
-    </MonitoringSection>
+    </>
   )
 }

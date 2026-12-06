@@ -319,3 +319,10 @@
 - Enable native GitHub auto-merge for Prepare Release screenshot PRs before waiting for CI. Use only the dedicated App's review exception to finish the generated exact-head PNG-only PR; do not submit agent approvals. Owner-authored source PRs retain the existing review exception after exact-head verification and all mandatory checks. Never bypass CI or execute PR-provided code with a write token.
 - Run the complete required CI suite on submitted PR reviews as well as ordinary PR events so owner approval of a bot-created screenshot PR produces PR-associated checks without a manual empty commit. Do not replace required jobs with successful skips based on review state.
 - Execute the remaining roadmap work in its documented delivery order, completing and verifying each item before starting the next one; Search Everything history and configurable providers are explicitly excluded.
+
+## MCP-only fork
+
+- This fork exposes only MCP management in Desktop and both TUI hosts: individual and group connection controls, favorites, filter, MCP presets, remembered states, and relevant preferences.
+- Add a native Desktop side-panel menu launcher using the public GUI API.
+- Preserve the existing private preferences file, groups, presets, and desired states on upgrade. Legacy non-MCP preferences may remain on disk for rollback, but must not be exposed or activate removed features.
+- Build and verify the fork, commit and push its exact source and distributable build, then pin that revision in the four authorized OpenCode installations. Do not publish to npm or update the OpenCode hosts.

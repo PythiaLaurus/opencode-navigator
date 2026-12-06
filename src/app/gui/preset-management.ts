@@ -1,8 +1,8 @@
 import { guiPreferenceSession } from './adapters/settings-session'
 
+import type { McpController } from '../../entities/mcp/model'
 import type { PreferencesController } from '../../entities/preferences/model'
 import type { GuiSettingsServices } from '../../features/sidebar-settings/gui'
-import type { MonitoringRegistry } from './monitoring-registry'
 import type { Context } from '@opencode/plugin/gui'
 
 type Manage = GuiSettingsServices['presets']['manage']
@@ -29,7 +29,7 @@ function review(context: Context, kind: Parameters<Manage>[0], name: string, ope
 export function createGuiPresetManagement(
   context: Context,
   preferences: PreferencesController,
-  registry: MonitoringRegistry,
+  registry: { active: () => { catalogs?: { mcp: McpController } } | undefined },
 ): GuiSettingsServices['presets']['manage'] {
   let busy = false
   const target = () => {

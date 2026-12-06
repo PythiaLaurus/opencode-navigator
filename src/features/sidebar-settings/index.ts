@@ -21,3 +21,4 @@ export {
   getNavigatorAboutServices,
   type NavigatorAboutServices,
 } from './model/about-services'
+export { openMcpSettings } from './ui/mcp-only-settings'

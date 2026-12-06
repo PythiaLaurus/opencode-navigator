@@ -21,7 +21,7 @@ export function GuiSettingsHeaderActions(
           onChange={props.preferences.setPreferenceScope}
         />
       </Show>
-      <Tooltip value="Reload private preferences and clear temporary layout overrides">
+      <Tooltip value="Reload private preferences">
         <IconButton
           icon="refresh"
           label="Reload preferences"

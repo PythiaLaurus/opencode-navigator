@@ -156,7 +156,7 @@ test('the packaged plugin mounts every slot and aborts in-flight work on disposa
   try {
     await bootstrap.renderOnce()
     await plugin.tui(api, {})
-    expect(registrations).toHaveLength(2)
+    expect(registrations).toHaveLength(1)
 
     const slots = Object.assign({}, ...registrations.map((registration) => registration.slots))
 
@@ -172,27 +172,19 @@ test('the packaged plugin mounts every slot and aborts in-flight work on disposa
       { width: 50, height: 40 },
     )
     await sidebar.flush()
-    for (let attempt = 0; attempt < 20 && requestSignals.length < 5; attempt++) {
+    for (let attempt = 0; attempt < 20 && requestSignals.length < 1; attempt++) {
       await Bun.sleep(10)
       await sidebar.flush()
     }
 
     const frame = sidebar.captureCharFrame()
 
-    expect(frame).toContain('Smoke session')
-    expect(frame).toContain('TODO')
-    expect(frame).toContain(`${sectionIcon('todo')} TODO`)
-    expect(frame).toContain('SKILLS')
-    expect(frame).toContain(`${sectionIcon('skills')} SKILLS`)
-    expect(frame).toContain('QUICK ACTIONS')
-    expect(frame).toContain(`${sectionIcon('quick_actions')} QUICK ACTIONS`)
-    expect(frame).toContain('LSP')
-    expect(frame).toContain(`${sectionIcon('lsp')} LSP`)
-    expect(frame).toContain('MCP')
+    expect(frame).toContain('Navigator')
     expect(frame).toContain(`${sectionIcon('mcp')} MCP`)
-    expect(frame).toContain(`${sectionIcon('subagents')} SUBAGENTS`)
-    expect(frame).toMatch(/OpenCode \d+\.\d+\.\d+ \| Navigator \d+\.\d+\.\d+/)
-    expect(requestSignals.length).toBeGreaterThanOrEqual(5)
+    expect(frame).toContain('Settings')
+    for (const removed of ['TODO', 'SKILLS', 'QUICK ACTIONS', 'LSP', 'SUBAGENTS', 'LIMITS'])
+      expect(frame).not.toContain(removed)
+    expect(requestSignals.length).toBeGreaterThanOrEqual(1)
 
     lifecycle.abort()
     await Promise.all(disposers.map(async (dispose) => dispose()))

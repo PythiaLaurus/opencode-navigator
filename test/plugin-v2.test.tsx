@@ -277,7 +277,6 @@ test('the packaged plugin mounts through the OpenCode 2.x contract', async () =>
   const bootstrap = await testRender(() => <Harness />, { width: 50, height: 40 })
   let app: Awaited<ReturnType<typeof testRender>> | undefined
   let sidebar: Awaited<ReturnType<typeof testRender>> | undefined
-  let footer: Awaited<ReturnType<typeof testRender>> | undefined
 
   try {
     await bootstrap.renderOnce()
@@ -289,7 +288,7 @@ test('the packaged plugin mounts through the OpenCode 2.x contract', async () =>
 
     if (!cleanup) throw new Error('OpenCode 2 setup did not return cleanup')
 
-    expect(claims.map((claim) => claim.append ?? claim.replace)).toEqual(['app', 'sidebar.content', 'sidebar.footer'])
+    expect(claims.map((claim) => claim.append ?? claim.replace)).toEqual(['app', 'sidebar.content'])
 
     const appClaim = claims.find((claim) => claim.append === 'app')!
 
@@ -310,40 +309,19 @@ test('the packaged plugin mounts through the OpenCode 2.x contract', async () =>
     const frame = sidebar.captureCharFrame()
 
     expect(frame).not.toContain('OpenCode 2 session')
-    expect(frame).toContain('TODO')
-    expect(frame).toContain('LIMITS')
-    expect(frame.indexOf('LIMITS')).toBeLessThan(frame.indexOf('TODO'))
-    expect(frame).toContain('synthetic-model')
-    expect(frame.replaceAll(/\s+/g, ' ')).toContain('server plugin for native provider quotas and balances')
-    expect(frame).not.toContain('Review reset credits')
-    expect(frame.replaceAll(/\s+/g, ' ')).toContain('Native OpenCode Todo')
-    expect(frame).toContain('Enable Todo')
-    expect(frame.replaceAll(/\s+/g, ' ')).not.toContain('Todo needs a separate')
-    expect(frame).not.toContain('Retry')
-    expect(frame).toContain('SUBAGENTS')
-    expect(frame).toContain('SKILLS')
-    expect(frame).toContain('QUICK ACTIONS')
     expect(frame).toContain('MCP')
-    expect(frame).not.toContain('LSP')
+    expect(frame).toContain('Settings')
+    for (const removed of ['TODO', 'LIMITS', 'SUBAGENTS', 'SKILLS', 'QUICK ACTIONS', 'LSP'])
+      expect(frame).not.toContain(removed)
     expect(rendererSubscriptions).toContain('focused_renderable')
 
-    const footerClaim = claims.find((claim) => claim.append === 'sidebar.footer')!
-
-    footer = await testRender(() => footerClaim.render({ sessionID: session.id }), { width: 38, height: 4 })
-    await footer.renderOnce()
-    const footerFrame = footer.captureCharFrame()
-
-    expect(footerFrame).toMatch(/OpenCode \d+\.\d+\.\d+ \| Navigator \d+\.\d+\.\d+/)
-    expect(footerFrame).toContain('\u{EAF8}')
-
     await cleanup()
-    expect(slotCleanups).toEqual(['sidebar.footer', 'sidebar.content', 'app'])
+    expect(slotCleanups).toEqual(['sidebar.content', 'app'])
   } finally {
     if (previousStateHome === undefined) delete process.env.XDG_STATE_HOME
     else process.env.XDG_STATE_HOME = previousStateHome
 
     globalThis.fetch = originalFetch
-    footer?.renderer.destroy()
     sidebar?.renderer.destroy()
     app?.renderer.destroy()
     bootstrap.renderer.destroy()

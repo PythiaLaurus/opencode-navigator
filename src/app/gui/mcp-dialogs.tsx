@@ -4,13 +4,13 @@ import { createMcpPresetPreview } from '../../features/sidebar-settings/model'
 import { createGuiSettingsAccess } from './adapters/settings-access'
 
 import type { McpItem } from '../../entities/mcp/model'
+import type { McpController } from '../../entities/mcp/model'
 import type { PreferencesController } from '../../entities/preferences/model'
-import type { MonitoringRuntime } from '../../pages/navigator/model'
 import type { Context } from '@opencode/plugin/gui'
 
 export function createGuiMcpDialogs(
   context: Context,
-  runtime: () => MonitoringRuntime | undefined,
+  runtime: () => { catalogs?: { mcp: McpController } } | undefined,
   preferences: PreferencesController,
 ) {
   const Dialog = context.ui.Dialog

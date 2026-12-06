@@ -3,11 +3,11 @@ import { For, Show } from 'solid-js'
 import { mcpGroupStatus, mcpGroupToggleAction } from '../../../../entities/mcp/model'
 import { GuiPendingSwitch } from '../../../../shared/ui/gui'
 
-import { useNavigatorGui } from './context'
+import { useMcpGui } from './context'
 import { GuiMcpRow } from './mcp-row'
 
 export function GuiMcpGroup(props: { group: string }) {
-  const services = useNavigatorGui()
+  const services = useMcpGui()
   const catalogs = () => services.runtime.catalogs!
   const view = () => catalogs().views.mcp
   const bucket = () => view().bucket(props.group)

@@ -39,3 +39,35 @@ export function useNavigatorGui() {
 
   return services
 }
+
+export type McpGuiServices = Pick<
+  NavigatorGuiServices,
+  'ui' | 'onMcpInformation' | 'onCodeModeRouting' | 'onMcpPresets'
+> & {
+  runtime: {
+    catalogs: Pick<NonNullable<MonitoringRuntime['catalogs']>, 'mcp' | 'preferences'> & {
+      views: Pick<NonNullable<MonitoringRuntime['catalogs']>['views'], 'mcp'>
+    }
+    codeMode?: MonitoringRuntime['codeMode']
+  }
+}
+
+export const McpGuiContext = createContext<McpGuiServices>()
+
+export function useMcpGui(): McpGuiServices {
+  const mcp = useContext(McpGuiContext)
+  if (mcp) return mcp
+
+  const services = useNavigatorGui()
+  return {
+    ...services,
+    runtime: {
+      get catalogs() {
+        return services.runtime.catalogs!
+      },
+      get codeMode() {
+        return services.runtime.codeMode
+      },
+    },
+  }
+}

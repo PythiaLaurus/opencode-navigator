@@ -56,7 +56,11 @@ export function isEffectivelyVisible(renderable: Renderable | null | undefined) 
   return true
 }
 
-export function createSidebarInteraction(api: TuiPluginApi, showHelp: () => void = () => openKeyboardHelp(api)) {
+export function createSidebarInteraction(
+  api: TuiPluginApi,
+  showHelp: () => void = () => openKeyboardHelp(api),
+  sections?: readonly SidebarSection[],
+) {
   const descriptors = new Map<string, SidebarNavigationDescriptor>()
   const [selectedId, setSelectedId] = createSignal<string>()
   const [focusWithin, setFocusWithin] = createSignal(false)
@@ -492,7 +496,9 @@ export function createSidebarInteraction(api: TuiPluginApi, showHelp: () => void
           enabled: () => api.route.current.name === 'session' && !api.ui?.dialog?.open,
           run: () => deferFocus(),
         },
-        ...SECTION_COMMANDS.filter(({ section }) => supportsSidebarSection(api, section)).map(({ section, title }) => ({
+        ...SECTION_COMMANDS.filter(
+          ({ section }) => (!sections || sections.includes(section)) && supportsSidebarSection(api, section),
+        ).map(({ section, title }) => ({
           name: `${PLUGIN_ID}.focus.${section}`,
           title,
           category: 'Navigator',

@@ -42,6 +42,8 @@ function definition(main = false) {
           Command: Symbol('command'),
           Panel: Symbol('panel'),
           Slot: Symbol('slot'),
+          MenuItem: Symbol('menu'),
+          SettingsPage: Symbol('settings-page'),
           Ipc: { define: (value: unknown) => value },
         }
 
@@ -112,23 +114,36 @@ test('GUI setup contributes a host-owned version command without a TUI API', asy
   const commands: { id: string; title: string; run(): void | Promise<void> }[] = []
   const toasts: { title: string; variant: string }[] = []
   const settings: string[] = []
+  const opens: unknown[][] = []
+  let session: object | undefined
+  let panelState = 'closed'
+  let menu: (() => { title: string; menu: string; opened: boolean; run(): void } | undefined) | undefined
 
   definition().value.setup({
     id: 'synthetic.navigator',
     signal: new AbortController().signal,
     main: () => ({ flush: async () => {}, load: async () => '{}' }),
-    sessions: { current: () => {} },
+    sessions: { current: () => session },
     router: { path: () => '/' },
     tabs: { list: () => [] },
     servers: { get: () => {} },
-    layout: { narrow: () => false, settings: (id: string) => settings.push(id) },
+    layout: {
+      narrow: () => false,
+      settings: (id: string) => settings.push(id),
+      state: () => panelState,
+      open: (...args: unknown[]) => opens.push(args),
+    },
     ui: { Dialog: unexpectedRender, Button: unexpectedRender },
     storage: { memory: (_key: string, options: { initial: object }) => [options.initial, () => {}] },
     t: (value: string) => value,
     add: (_registry: unknown, item: object | (() => object)) => {
+      if (String(_registry) === 'Symbol(menu)') {
+        menu = item as typeof menu
+        return
+      }
       const value = typeof item === 'function' ? item() : item
 
-      if ('run' in value) commands.push(value as (typeof commands)[number])
+      if (value && 'run' in value) commands.push(value as (typeof commands)[number])
     },
     toast: {
       show: (toast: { title: string; variant: string }) => {
@@ -136,12 +151,22 @@ test('GUI setup contributes a host-owned version command without a TUI API', asy
       },
     },
   })
-  expect(commands.map((command) => command.id)).toEqual(['settings', 'toolbar', 'search', 'open', 'float', 'version'])
+  expect(commands.map((command) => command.id)).toEqual(['open', 'settings', 'version'])
   await Promise.resolve(commands.find((command) => command.id === 'settings')!.run())
   expect(settings).toEqual(['synthetic.navigator.settings'])
   expect(toasts).toEqual([])
   await Promise.resolve(commands.find((command) => command.id === 'version')!.run())
   expect(toasts).toEqual([{ title: `Navigator ${metadata.version}`, variant: 'default' }])
+  expect(menu?.()).toBeUndefined()
+  session = { id: 'synthetic-session', pending: true }
+  const item = menu!()!
+  expect(item.title).toBe('Navigator')
+  expect(item.menu).toBe('session.panel')
+  expect(item.opened).toBe(false)
+  item.run()
+  expect(opens).toEqual([['synthetic.navigator:navigator', session]])
+  panelState = 'side'
+  expect(menu!()!.opened).toBe(true)
 })
 
 test('GUI main starts only when called by its real host', () => {
@@ -157,5 +182,5 @@ test('GUI main starts only when called by its real host', () => {
       },
     },
   })
-  expect(logs).toEqual([`Navigator ${metadata.version} Desktop main ready`])
+  expect(logs).toEqual([`Navigator ${metadata.version} MCP-only Desktop main ready`])
 })

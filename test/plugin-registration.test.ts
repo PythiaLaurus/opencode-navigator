@@ -49,26 +49,10 @@ test('the built plugin registers its lifecycle and sidebar slots', async () => {
   try {
     await plugin.tui(api, {})
 
-    expect(subscriptions).toEqual([
-      'todo.updated',
-      'session.created',
-      'session.updated',
-      'session.deleted',
-      'session.status',
-      'session.error',
-      'session.idle',
-      'server.connected',
-      'server.connected',
-      'mcp.tools.changed',
-      'server.connected',
-      'installation.update-available',
-    ])
+    expect(subscriptions).toEqual(['mcp.tools.changed', 'server.connected'])
     expect(rendererSubscriptions).toEqual(['focused_renderable'])
-    expect(registrations.map((registration) => registration.order)).toEqual([100, 90])
-    expect(registrations.map((registration) => Object.keys(registration.slots))).toEqual([
-      ['app', 'sidebar_title', 'sidebar_content'],
-      ['sidebar_footer'],
-    ])
+    expect(registrations.map((registration) => registration.order)).toEqual([100])
+    expect(registrations.map((registration) => Object.keys(registration.slots))).toEqual([['app', 'sidebar_content']])
     expect(disposers.length).toBeGreaterThan(0)
   } finally {
     globalThis.fetch = originalFetch

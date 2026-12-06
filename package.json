@@ -1,19 +1,19 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "opencode-navigator",
-  "version": "1.2.0",
-  "description": "Search, navigate, and manage OpenCode sessions in the TUI and experimental Desktop GUI",
+  "version": "1.2.1",
+  "description": "MCP management for OpenCode TUI and Desktop",
   "type": "module",
   "packageManager": "bun@1.4.5",
   "license": "MIT",
   "author": "St1ggy",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/St1ggy/opencode-navigator.git"
+    "url": "git+https://github.com/PythiaLaurus/opencode-navigator.git"
   },
-  "homepage": "https://github.com/St1ggy/opencode-navigator#readme",
+  "homepage": "https://github.com/PythiaLaurus/opencode-navigator#readme",
   "bugs": {
-    "url": "https://github.com/St1ggy/opencode-navigator/issues"
+    "url": "https://github.com/PythiaLaurus/opencode-navigator/issues"
   },
   "keywords": [
     "opencode",

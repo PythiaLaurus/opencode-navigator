@@ -43,7 +43,7 @@ function emptyUnregister() {
   return noop
 }
 
-export function createOpenCodeV2Api(context: Plugin.Context) {
+export function createOpenCodeV2Api(context: Plugin.Context, mcpOnly = false) {
   const controller = new AbortController()
   const disposers: (() => void | Promise<void>)[] = []
   const currentLocation = context.location ?? context.data.location.default()
@@ -130,7 +130,7 @@ export function createOpenCodeV2Api(context: Plugin.Context) {
       return todo ? { todo } : undefined
     },
   })
-  bindToolbarActionState(context, api)
+  if (!mcpOnly) bindToolbarActionState(context, api)
 
   return {
     api,

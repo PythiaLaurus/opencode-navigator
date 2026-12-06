@@ -1,4 +1,4 @@
-export { default } from './plugin'
+export { default } from './mcp-only-tui'
 export {
   DEFAULT_SECTION_EXPANSION,
   FOCUS_COMMAND,

@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.1] - 2026-12-06
+
+- Add Navigator to the native Desktop side-panel new-tab menu.
+- Focus Navigator on MCP connections, groups, favorites, presets, filtering and remembered states. Existing private MCP preferences are retained.
+
 ## [1.2.0] - 2026-11-25
 
 - Keep OpenCode 1.x and 2.x TUI support and adapt optional features to the APIs on the running host and selected server.

@@ -1,5 +1,15 @@
 # OpenCode Navigator
 
+> **MCP-only fork** — the running plugin exposes MCP server and group switches,
+> favorites, filtering, presets and remembered connection states. Open Navigator
+> from the Desktop side-panel **+** menu or the command palette. TUI settings are
+> available through Navigator settings. The original preference location and MCP
+> group assignments are retained. Install this fork by its exact Git commit;
+> the upstream package is not automatically substituted for this pinned build.
+>
+> The remaining documentation describes the upstream project for reference;
+> its non-MCP features are not activated by this fork.
+
 [![GitHub Release](https://img.shields.io/github/v/release/St1ggy/opencode-navigator?display_name=tag&label=release)](https://github.com/St1ggy/opencode-navigator/releases/latest)
 [![CI: tests, builds, types, lint and host smokes](https://github.com/St1ggy/opencode-navigator/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/St1ggy/opencode-navigator/actions/workflows/ci.yml)
 [![Publish](https://github.com/St1ggy/opencode-navigator/actions/workflows/publish.yml/badge.svg?event=release)](https://github.com/St1ggy/opencode-navigator/actions/workflows/publish.yml)
