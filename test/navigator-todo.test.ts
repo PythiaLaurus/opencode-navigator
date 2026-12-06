@@ -1,4 +1,7 @@
 import { expect, test } from 'bun:test'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 import { type NavigatorTodoState, createManagedTodos } from '../src/entities/todo/server'
 import server from '../src/server'
@@ -34,34 +37,59 @@ test('Navigator Todo persists isolated session lists and serializes simultaneous
   expect(events.map((event) => event.sessionID)).toEqual(['ses_one', 'ses_one', 'ses_two'])
 })
 
-test('the MCP-only server retains identity without Todo, quota or custom hooks', async () => {
+test('the MCP-only server restores read-only defaults without Todo, quota or write hooks', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'navigator-mcp-defaults-'))
   const calls: string[] = []
+  let handlers!: Record<string, (input: unknown, context: { signal: AbortSignal }) => Promise<string>>
+  let directory = root
   const host = {
-    storage: {
-      get: async () => {
-        calls.push('storage.get')
-      },
-      set: async () => {
-        calls.push('storage.set')
-      },
-    },
+    location: { directory: root },
+    options: {},
     rpc: {
-      register: async () => {
+      register: async (definition: { id: string; methods: object }, value: typeof handlers) => {
+        expect(definition.id).toBe('opencode-navigator.profiles')
+        expect(Object.keys(definition.methods)).toEqual(['defaults'])
+        handlers = value
         calls.push('rpc.register')
+        return {
+          dispose: async () => {
+            calls.push('rpc.dispose')
+          },
+        }
       },
     },
     session: {
+      get: async () => ({ location: { directory } }),
       hook: async () => {
-        calls.push('session.hook')
+        throw new Error('Removed hooks must not be registered')
       },
     },
-    tool: {
-      transform: async () => {
-        calls.push('tool.transform')
+    storage: {
+      set: async () => {
+        throw new Error('Defaults must not write storage')
       },
     },
   } as unknown as Plugin.Context
-  expect(server.id).toBe('opencode-navigator.todo-server')
-  await server.setup(host)
-  expect(calls).toEqual([])
+  try {
+    await mkdir(join(root, '.opencode'))
+    await writeFile(
+      join(root, '.opencode', 'navigator.json'),
+      JSON.stringify({
+        mcpServerGroups: { synthetic: 'Test group' },
+        mcpPresets: { 'Test preset': { synthetic: 'enabled' } },
+      }),
+    )
+    expect(server.id).toBe('opencode-navigator.todo-server')
+    const cleanup = await server.setup(host)
+    const context = { signal: new AbortController().signal }
+    const result = JSON.parse(await handlers.defaults({ sessionID: 'synthetic' }, context))
+    expect(result.defaults.mcpServerGroups.synthetic).toBe('Test group')
+    expect(result.defaults.mcpPresets['Test preset'].synthetic).toBe('enabled')
+    directory = '/synthetic/stale'
+    await expect(handlers.defaults({ sessionID: 'synthetic' }, context)).rejects.toThrow('location changed')
+    await cleanup?.()
+    expect(calls).toEqual(['rpc.register', 'rpc.dispose'])
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
 })

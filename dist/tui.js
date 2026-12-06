@@ -3077,7 +3077,7 @@ dialogs.open(()=>_$createComponent(SelectionMenu,{api,title:"Navigator \xB7 MCP 
 },{title:"MCP item limit",value:"limit",description:String(preferences.selectedSectionItemLimit("mcp")||"All")
 },{title:"Reload preferences",value:"reload",description:"Read saved changes from other clients"
 },{title:"Clear remembered MCP states",value:"clear",description:"Current connections stay unchanged"
-},{title:`Navigator ${"1.2.1"}`,value:"version",description:"MCP-only fork; revision pinned"
+},{title:`Navigator ${"1.2.2"}`,value:"version",description:"MCP-only fork; revision pinned"
 }]
 },onSelect:({value
 })=>{switch(value){case "groups":dialogs.open(()=>_$createComponent(McpGroupsDialog,{api,preferences,mcp

@@ -326,3 +326,4 @@
 - Add a native Desktop side-panel menu launcher using the public GUI API.
 - Preserve the existing private preferences file, groups, presets, and desired states on upgrade. Legacy non-MCP preferences may remain on disk for rollback, but must not be exposed or activate removed features.
 - Build and verify the fork, commit and push its exact source and distributable build, then pin that revision in the four authorized OpenCode installations. Do not publish to npm or update the OpenCode hosts.
+- Retain the read-only Navigator configured-defaults RPC for Desktop MCP preferences. Do not restore removed profile-write, Todo, or quota capabilities. Key the MCP panel runtime view to its captured location so changing sessions cannot retain a stale Solid accessor.

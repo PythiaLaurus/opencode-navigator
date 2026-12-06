@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { previewProjectProfile, saveProjectProfile } from '../../../entities/preferences/server'
 import { NavigatorProfilesRpc } from '../rpc'
 
-import { readServerConfiguredDefaults } from './configured-defaults'
+import { configuredDefaultsRequest } from './configured-defaults'
 
 import type { Context } from '@opencode/plugin/promise/plugin'
 
@@ -28,23 +28,7 @@ export async function setupProjectProfileServer(host: Context) {
   }
 
   const rpc = await host.rpc.register(NavigatorProfilesRpc, {
-    defaults: async (input, context) => {
-      const value = input as { sessionID?: string }
-
-      if (value.sessionID) {
-        const session = await host.session.get({ sessionID: value.sessionID })
-
-        if (session.location.directory !== host.location.directory)
-          throw new Error('Configuration session location changed.')
-      }
-
-      context.signal.throwIfAborted()
-      const result = await readServerConfiguredDefaults(host, Boolean(value.sessionID))
-
-      context.signal.throwIfAborted()
-
-      return JSON.stringify(result)
-    },
+    defaults: (input, context) => configuredDefaultsRequest(host, input as { sessionID?: string }, context.signal),
     preview: async (input, context) => {
       const value = input as { sessionID: string; name: string; source: string; replace?: boolean }
 

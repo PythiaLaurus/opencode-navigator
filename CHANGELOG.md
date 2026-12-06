@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.2] - 2026-12-06
+
+- Restore read-only configured MCP defaults loading on Desktop.
+- Bind the MCP sidebar to the current session runtime without stale reactive reads when switching sessions.
+
 ## [1.2.1] - 2026-12-06
 
 - Add Navigator to the native Desktop side-panel new-tab menu.

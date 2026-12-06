@@ -1,7 +1,6 @@
 import { For, Show, createSignal } from 'solid-js'
 
-import { createSettingsAction } from '../../features/sidebar-settings/ui/gui/settings-action'
-import { GuiSettingsHeaderActions } from '../../features/sidebar-settings/ui/gui/settings-scope'
+import { createSettingsAction, GuiSettingsHeaderActions } from '../../features/sidebar-settings/gui'
 import { GuiGroupControl, GuiSettingsSurface } from '../../shared/ui/gui'
 
 import { createGuiPresetManagement } from './preset-management'
