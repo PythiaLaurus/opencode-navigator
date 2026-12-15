@@ -7,7 +7,7 @@ import { GuiSearchResultRow } from './result-row'
 import type { SearchResult, SearchViewState } from '../../model'
 import type { Ui } from '@opencode/plugin/gui'
 
-const pending = (result: SearchResult) => result.group === 'MCP' && result.pending === true
+const pending = (result: SearchResult) => result.group === 'MCP' && result.operationPending === true
 
 export function GuiSearchDialog(props: {
   ui: Ui

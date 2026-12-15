@@ -99,6 +99,7 @@ export function createMcpView(
     limit: () => preferences.sectionItemLimit('mcp'),
     resetKey: () => JSON.stringify([scope, query()]),
   })
+
   return {
     all,
     query,

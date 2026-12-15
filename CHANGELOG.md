@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.2.3] - 2026-12-15
+
+- Allow turning off MCP servers that failed, need authentication or registration, or are stuck pending from Navigator rows, groups and bulk actions.
+
 ## [1.2.2] - 2026-12-06
 
 - Restore read-only configured MCP defaults loading on Desktop.

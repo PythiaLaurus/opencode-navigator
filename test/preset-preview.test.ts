@@ -48,7 +48,8 @@ test('MCP preview separates changes, omitted servers, missing servers and unavai
     { name: 'off', status: 'disabled' },
     { name: 'already', status: 'connected' },
     { name: 'failed', status: 'failed' },
-    { name: 'unavailable', status: 'pending' },
+    { name: 'pending', status: 'pending' },
+    { name: 'unknown', status: 'unknown' },
     { name: 'constructor', status: 'connected' },
   ]
   const result = mcpPresetPreview(items, {
@@ -56,21 +57,27 @@ test('MCP preview separates changes, omitted servers, missing servers and unavai
     off: 'enabled',
     already: 'enabled',
     failed: 'enabled',
-    unavailable: 'disabled',
+    pending: 'disabled',
+    unknown: 'disabled',
     missing: 'enabled',
   })
 
   expect(result.changes).toEqual([
-    { name: 'failed', action: 'connect' },
     { name: 'off', action: 'connect' },
     { name: 'on', action: 'disconnect' },
+    { name: 'pending', action: 'disconnect' },
   ])
+  expect(result.rows.find((row) => row.name === 'failed')).toMatchObject({
+    desired: 'enabled',
+    change: 'unchanged',
+  })
   expect(result.rows.find((row) => row.name === 'constructor')).toMatchObject({
     desired: undefined,
     change: 'unchanged',
   })
   expect(result.rows.find((row) => row.name === 'already')?.change).toBe('unchanged')
-  expect(result.rows.find((row) => row.name === 'unavailable')?.change).toBe('unavailable')
+  expect(result.rows.find((row) => row.name === 'unknown')?.change).toBe('unavailable')
+  expect(result.rows.find((row) => row.name === 'pending')?.change).toBe('disconnect')
   expect(result.rows.find((row) => row.name === 'missing')?.change).toBe('missing')
   expect(mcpPresetPreview(items, {}).changes).toEqual([])
 })

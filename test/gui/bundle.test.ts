@@ -115,7 +115,7 @@ test('GUI setup contributes a host-owned version command without a TUI API', asy
   const toasts: { title: string; variant: string }[] = []
   const settings: string[] = []
   const opens: unknown[][] = []
-  let session: object | undefined
+  const session = { current: undefined as object | undefined }
   let panelState = 'closed'
   let menu: (() => { title: string; menu: string; opened: boolean; run(): void } | undefined) | undefined
 
@@ -123,7 +123,7 @@ test('GUI setup contributes a host-owned version command without a TUI API', asy
     id: 'synthetic.navigator',
     signal: new AbortController().signal,
     main: () => ({ flush: async () => {}, load: async () => '{}' }),
-    sessions: { current: () => session },
+    sessions: { current: () => session.current },
     router: { path: () => '/' },
     tabs: { list: () => [] },
     servers: { get: () => {} },
@@ -139,8 +139,10 @@ test('GUI setup contributes a host-owned version command without a TUI API', asy
     add: (_registry: unknown, item: object | (() => object)) => {
       if (String(_registry) === 'Symbol(menu)') {
         menu = item as typeof menu
+
         return
       }
+
       const value = typeof item === 'function' ? item() : item
 
       if (value && 'run' in value) commands.push(value as (typeof commands)[number])
@@ -158,13 +160,14 @@ test('GUI setup contributes a host-owned version command without a TUI API', asy
   await Promise.resolve(commands.find((command) => command.id === 'version')!.run())
   expect(toasts).toEqual([{ title: `Navigator ${metadata.version}`, variant: 'default' }])
   expect(menu?.()).toBeUndefined()
-  session = { id: 'synthetic-session', pending: true }
+  session.current = { id: 'synthetic-session', pending: true }
   const item = menu!()!
+
   expect(item.title).toBe('Navigator')
   expect(item.menu).toBe('session.panel')
   expect(item.opened).toBe(false)
   item.run()
-  expect(opens).toEqual([['synthetic.navigator:navigator', session]])
+  expect(opens).toEqual([['synthetic.navigator:navigator', session.current]])
   panelState = 'side'
   expect(menu!()!.opened).toBe(true)
 })

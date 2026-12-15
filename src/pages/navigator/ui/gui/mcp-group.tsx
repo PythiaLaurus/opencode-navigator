@@ -8,15 +8,12 @@ import { GuiMcpRow } from './mcp-row'
 
 export function GuiMcpGroup(props: { group: string }) {
   const services = useMcpGui()
-  const catalogs = () => services.runtime.catalogs!
+  const catalogs = () => services.runtime.catalogs
   const view = () => catalogs().views.mcp
   const bucket = () => view().bucket(props.group)
   const busy = () =>
     (catalogs().mcp.bulkState().group === props.group && catalogs().mcp.bulkState().status === 'running') ||
-    bucket().some(
-      (item) =>
-        item.status === 'pending' || ['loading', 'refreshing'].includes(catalogs().mcp.serverState(item.name).status),
-    )
+    bucket().some((item) => ['loading', 'refreshing'].includes(catalogs().mcp.serverState(item.name).status))
   const Button = services.ui.Button
   const disabled = () => {
     const action = mcpGroupToggleAction(bucket())

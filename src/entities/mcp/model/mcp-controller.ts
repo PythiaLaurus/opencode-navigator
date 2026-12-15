@@ -39,6 +39,7 @@ export type McpBulkState = {
 
 type McpChange = { name: string; action: McpAction }
 type McpBulkOperation = { action: McpAction | 'preset'; preset?: string; group?: string }
+type McpMutationRecord = { action: McpAction; promise: Promise<void>; cancel(): void }
 
 function bulkDescription(operation: McpBulkOperation, action: McpAction) {
   if (operation.action === 'preset') return `apply ${operation.preset} MCP preset`
@@ -67,6 +68,19 @@ export function matchingMcpPreset(items: readonly TuiSidebarMcpItem[], presets: 
     })
 }
 
+function mcpRestoreAction(status: string, desired: DesiredMcpStates[string] | undefined): McpAction | undefined {
+  if (desired === 'disabled') return mcpToggleAction(status) === 'disconnect' ? 'disconnect' : undefined
+
+  if (desired !== 'enabled' || status === 'connected' || status === 'pending') return
+
+  return mcpToggleAction(status) === 'connect' ||
+    status === 'failed' ||
+    status === 'needs_auth' ||
+    status === 'needs_client_registration'
+    ? 'connect'
+    : undefined
+}
+
 export function createMcpModel(
   options: {
     target(): McpTarget
@@ -86,7 +100,7 @@ export function createMcpModel(
   const [bulkStates, setBulkStates] = createSignal<Record<string, McpBulkState>>({})
   const [selectedPresets, setSelectedPresets] = createSignal<Record<string, string>>({})
   const refreshing = new Map<string, Promise<readonly TuiSidebarMcpItem[]>>()
-  const mutations = new Map<string, Promise<void>>()
+  const mutations = new Map<string, McpMutationRecord>()
   const mutationRetries = new Map<string, () => Promise<void>>()
   const bulkGenerations = new Map<string, number>()
   const bulkRetries = new Map<string, McpChange[]>()
@@ -256,37 +270,61 @@ export function createMcpModel(
     const key = serverKey(current, name)
     const pending = mutations.get(key)
 
-    if (pending) return pending
+    if (pending) {
+      if (action !== 'disconnect' || pending.action !== 'connect') return pending.promise
+
+      pending.cancel()
+    }
 
     const requestState = serverRequests.start(key, operation, false)
 
-    if (!requestState) return mutations.get(key)!
+    if (!requestState) return mutations.get(key)?.promise
 
     changeMutationCount(current, 1)
+    let released = false
+    const releaseMutation = () => {
+      if (released) return
+
+      released = true
+      changeMutationCount(current, -1)
+    }
     const request = options
       .change(current, name, action, requestState.signal)
       .then(() => {
+        if (mutations.get(key)?.promise !== request) return
+
         requestState.succeed()
         mutationRetries.delete(key)
         clearBulkFailure(current, name)
       })
       .catch((error) => {
-        requestState.fail(error)
+        if (mutations.get(key)?.promise === request) {
+          requestState.fail(error)
 
-        if (!requestState.signal.aborted && !isAbortError(error)) {
-          mutationRetries.set(key, () => changeServer(current, name, action, operation))
+          if (!requestState.signal.aborted && !isAbortError(error)) {
+            mutationRetries.set(key, () => changeServer(current, name, action, operation))
+          }
         }
 
         throw error
       })
       .finally(() => {
         requestState.finish()
-        changeMutationCount(current, -1)
+        releaseMutation()
 
-        if (mutations.get(key) === request) mutations.delete(key)
+        if (mutations.get(key)?.promise === request) mutations.delete(key)
       })
+    const cancel = () => {
+      const active = mutations.get(key)
 
-    mutations.set(key, request)
+      if (!active || active.promise !== request) return
+
+      mutations.delete(key)
+      serverRequests.abort(key)
+      releaseMutation()
+    }
+
+    mutations.set(key, { action, promise: request, cancel })
     await request
 
     if (refreshAfter) await refresh(current, true)
@@ -302,8 +340,9 @@ export function createMcpModel(
     const current = target()
     const item = list(current).find((candidate) => candidate.name === name)
     const action = item && mcpToggleAction(item.status)
+    const pending = mutations.get(serverKey(current, name))
 
-    if (!action || mutations.has(serverKey(current, name))) return
+    if (!action || (pending && !(action === 'disconnect' && pending.action === 'connect'))) return
 
     requireChange(action, current)
     activation += 1
@@ -329,17 +368,11 @@ export function createMcpModel(
         if (!persist() || generation !== activation || target().key !== current.key) return
 
         const desired = preferences.desiredMcpState(current.scope, item.name)
-        const action = mcpToggleAction(item.status)
+        const action = mcpRestoreAction(item.status, desired)
 
-        if (action && !canChange(action, current)) return
+        if (!action || !canChange(action, current)) return
 
-        if (desired === 'disabled' && action === 'disconnect') {
-          await changeServer(current, item.name, 'disconnect', 'restore MCP preference', false)
-        }
-
-        if (desired === 'enabled' && action === 'connect') {
-          await changeServer(current, item.name, 'connect', 'restore MCP preference', false)
-        }
+        await changeServer(current, item.name, action, 'restore MCP preference', false)
       }),
     )
     const failed = options.signal?.aborted
@@ -581,7 +614,7 @@ export function createMcpModel(
       resetSelectedPreset(current)
 
       if (action === 'connect') {
-        for (const item of items) if (item.status === 'connected') save(current, item.name, false)
+        for (const item of items) if (mcpToggleAction(item.status) === 'disconnect') save(current, item.name, false)
       }
 
       return changeMany(

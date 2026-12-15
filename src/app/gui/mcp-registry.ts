@@ -41,14 +41,18 @@ function createRuntime(
     preferences,
   )
   const views = { mcp: createMcpView(mcp, preferences, target.key) }
+
   async function refresh(force = false) {
     await preferences.load()
+
     if (signal.aborted) return
+
     await (force ? mcp.refresh(target, true) : mcp.activate(target))
   }
   onCleanup(subscribeGuiReconnect(access, scope, () => void refresh().catch(() => {})))
   onCleanup(() => mcp.deactivate(target))
   void refresh().catch(() => {})
+
   return { target: scope.target, catalogs: { mcp, preferences, views }, refresh }
 }
 
@@ -57,12 +61,16 @@ export type McpGuiRuntime = ReturnType<typeof createRuntime>
 export function createMcpGuiRegistry(context: Context, preferences: PreferencesController) {
   const access = createGuiSettingsAccess(context)
   const [active, setActive] = createSignal<McpGuiRuntime>()
+
   createEffect(() => {
     const scope = access.capture()
+
     if (!scope) {
       setActive(undefined)
+
       return
     }
+
     const abort = new AbortController()
     const runtime = untrack(() =>
       createRoot((dispose) => ({
@@ -70,11 +78,13 @@ export function createMcpGuiRegistry(context: Context, preferences: PreferencesC
         dispose,
       })),
     )
+
     setActive(runtime.value)
     onCleanup(() => {
       abort.abort()
       runtime.dispose()
     })
   })
+
   return { active, current: access.capture }
 }

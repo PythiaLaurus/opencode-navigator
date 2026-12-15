@@ -9,6 +9,7 @@ import type { TuiPluginApi } from '@opencode-ai/plugin/tui'
 
 export function openMcpSettings(api: TuiPluginApi, preferences: PreferencesController, mcp: McpController) {
   const dialogs = createDialogStack(api, preferences.lspIconStyle, () => true, preferences.cornerFont)
+
   dialogs.open(
     () => (
       <SelectionMenu
@@ -38,14 +39,20 @@ export function openMcpSettings(api: TuiPluginApi, preferences: PreferencesContr
         ]}
         onSelect={({ value }) => {
           switch (value) {
-            case 'groups':
+            case 'groups': {
               dialogs.open(() => <McpGroupsDialog api={api} preferences={preferences} mcp={mcp} />)
+
               break
-            case 'presets':
+            }
+
+            case 'presets': {
               dialogs.close()
               openMcpPresets(api, mcp, preferences)
+
               break
-            case 'scope':
+            }
+
+            case 'scope': {
               dialogs.open(() => (
                 <SelectionMenu
                   api={api}
@@ -62,28 +69,42 @@ export function openMcpSettings(api: TuiPluginApi, preferences: PreferencesContr
                   }}
                 />
               ))
+
               break
-            case 'persist':
+            }
+
+            case 'persist': {
               preferences.toggleMcpPersistence()
+
               break
-            case 'limit':
+            }
+
+            case 'limit': {
               dialogs.prompt({
                 title: 'MCP item limit',
                 value: String(preferences.selectedSectionItemLimit('mcp')),
                 onConfirm(input) {
                   if (!/^\d+$/.test(input.trim())) throw new Error('Enter a non-negative whole number (0 for All)')
+
                   preferences.setSectionItemLimit('mcp', Number(input))
                   dialogs.back()
                 },
               })
+
               break
-            case 'reload':
+            }
+
+            case 'reload': {
               void preferences
                 .reloadFromFile()
                 .catch((error) => api.ui.toast({ variant: 'error', title: 'MCP preferences', message: String(error) }))
+
               break
+            }
+
             case 'clear': {
               const scope = preferences.selectedScopeKey()
+
               dialogs.open(() => (
                 <SelectionMenu
                   api={api}
@@ -95,6 +116,7 @@ export function openMcpSettings(api: TuiPluginApi, preferences: PreferencesContr
                   onSelect={(option) => {
                     if (option.value === 'clear' && scope === preferences.selectedScopeKey())
                       preferences.resetMcpStates()
+
                     dialogs.back()
                   }}
                 />

@@ -1,7 +1,7 @@
 import"./chunk-g1wvkbk3.js"
 import {toolbarPinKey,validToolbarPinText,toolbarPinAppearance,toolbarPinAppearanceChange
 } from "./chunk-15gn8twx.js"
-import"./chunk-v6bz59xn.js";
+import"./chunk-4j3yh7h0.js";
 import {createComponent as _$createComponent7} from "@opentui/solid"
 import {mergeProps as _$mergeProps2} from "@opentui/solid"
 import {memo as _$memo5} from "@opentui/solid"

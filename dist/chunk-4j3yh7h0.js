@@ -1,9 +1,11 @@
 // @bun
 // src/shared/lib/preset-preview/model.ts
 function mcpToggleAction(status) {
-  if (status === "pending")
-    return;
-  return status === "connected" ? "disconnect" : "connect";
+  if (status === "disabled")
+    return "connect";
+  if (status === "connected" || status === "failed" || status === "needs_auth" || status === "needs_client_registration" || status === "pending")
+    return "disconnect";
+  return;
 }
 function mcpPresetPreview(items, states) {
   const byName = new Map(items.map((item) => [item.name, item]));

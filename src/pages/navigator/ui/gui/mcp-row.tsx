@@ -11,11 +11,11 @@ import type { McpItem } from '../../../../entities/mcp/model'
 
 export function GuiMcpRow(props: { item: McpItem }) {
   const services = useMcpGui()
-  const catalogs = () => services.runtime.catalogs!
+  const catalogs = () => services.runtime.catalogs
   const state = () => catalogs().mcp.serverState(props.item.name)
   const error = () => props.item.error || state().error?.message
   const routing = () => services.runtime.codeMode?.routing(props.item.name)
-  const busy = () => ['loading', 'refreshing'].includes(state().status) || props.item.status === 'pending'
+  const busy = () => ['loading', 'refreshing'].includes(state().status)
   const canChange = () => {
     const action = mcpToggleAction(props.item.status)
 

@@ -1,5 +1,14 @@
 export function mcpToggleAction(status: string): 'connect' | 'disconnect' | undefined {
-  if (status === 'pending') return
+  if (status === 'disabled') return 'connect'
 
-  return status === 'connected' ? 'disconnect' : 'connect'
+  if (
+    status === 'connected' ||
+    status === 'failed' ||
+    status === 'needs_auth' ||
+    status === 'needs_client_registration' ||
+    status === 'pending'
+  )
+    return 'disconnect'
+
+  return undefined
 }

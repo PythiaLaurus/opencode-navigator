@@ -47,13 +47,18 @@ export async function readServerConfiguredDefaults(host: Context, project: boole
 
 export async function configuredDefaultsRequest(host: Context, input: { sessionID?: string }, signal: AbortSignal) {
   signal.throwIfAborted()
+
   if (input.sessionID) {
     const session = await host.session.get({ sessionID: input.sessionID })
+
     if (session.location.directory !== host.location.directory)
       throw new Error('Configuration session location changed.')
   }
+
   signal.throwIfAborted()
   const result = await readServerConfiguredDefaults(host, Boolean(input.sessionID))
+
   signal.throwIfAborted()
+
   return JSON.stringify(result)
 }

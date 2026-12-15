@@ -789,6 +789,56 @@ test('MCP pending replaces row and group indicators without loading captions or 
   }
 })
 
+test('a stuck pending MCP row and group remain actionable for disconnect', async () => {
+  let rowToggles = 0
+  let groupToggles = 0
+  const api = { theme: { current: sidebarTheme }, ui: { toast: () => {} } } as unknown as TuiPluginApi
+  const controller = {
+    target: () => ({ key: 'test', scope: '/test', routing: { directory: '/test' } }),
+    list: () => [{ name: 'synthetic-server', status: 'pending' }],
+    state: () => ({ status: 'ready' }),
+    serverState: () => ({ status: 'ready' }),
+    mutating: () => false,
+    bulkState: () => ({
+      status: 'idle',
+      group: 'Synthetic',
+      action: 'disconnect',
+      completed: 0,
+      total: 0,
+      failed: [],
+    }),
+    toggle: async () => {
+      rowToggles++
+    },
+    toggleGroup: async () => {
+      groupToggles++
+    },
+  }
+  const preferences = {
+    expanded: () => expandedLayout,
+    toggleSectionExpanded: () => {},
+    mcpServerGroups: () => ({ 'synthetic-server': 'Synthetic' }),
+  }
+  const setup = await testRender(() => <McpSection api={api} controller={controller} preferences={preferences} />, {
+    width: 44,
+    height: 14,
+  })
+
+  try {
+    await setup.renderOnce()
+    const lines = setup.captureCharFrame().split('\n')
+    const row = lines.findIndex((line) => line.includes('synthetic-server'))
+    const group = lines.findIndex((line) => line.includes('Synthetic'))
+
+    await setup.mockMouse.click(12, row)
+    await setup.mockMouse.click(12, group)
+    expect(rowToggles).toBe(1)
+    expect(groupToggles).toBe(1)
+  } finally {
+    setup.renderer.destroy()
+  }
+})
+
 test('the built MCP section opens its preset selector from the header', async () => {
   let opened = 0
   let toggled = 0

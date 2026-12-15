@@ -1,6 +1,6 @@
-import { For, Show, createSignal } from 'solid-js'
+import { For, Show, createSignal, untrack } from 'solid-js'
 
-import { createSettingsAction, GuiSettingsHeaderActions } from '../../features/sidebar-settings/gui'
+import { GuiSettingsHeaderActions, createSettingsAction } from '../../features/sidebar-settings/gui'
 import { GuiGroupControl, GuiSettingsSurface } from '../../shared/ui/gui'
 
 import { createGuiPresetManagement } from './preset-management'
@@ -15,7 +15,8 @@ export function McpSettings(props: {
   runtime(): McpGuiRuntime | undefined
   browsePresets(): void
 }) {
-  const { context, preferences } = props
+  const context = untrack(() => props.context)
+  const preferences = untrack(() => props.preferences)
   const { SettingsLayout, SettingsSection, SettingsRow, Button, Switch, TextInput } = context.ui
   const action = createSettingsAction()
   const [name, setName] = createSignal('')
@@ -30,16 +31,18 @@ export function McpSettings(props: {
         ...Object.keys(preferences.mcpServerGroups()),
       ]),
     ].sort()
-  const manage = createGuiPresetManagement(context, preferences, { active: props.runtime })
+  const manage = createGuiPresetManagement(context, preferences, { active: () => props.runtime() })
+
   async function savePreset() {
     const mcp = props.runtime()?.catalogs.mcp
+
     if (!mcp || mcp.mutating() || mcp.state().status !== 'ready') throw new Error('Refresh MCP before saving a preset.')
+
     preferences.saveMcpPreset(name(), mcp.capturePreset())
     await preferences.flush()
     setName('')
   }
   async function clearStates() {
-    const scope = preferences.selectedScopeKey()
     if (
       !(await context.dialogs.confirm({
         title: 'Clear remembered MCP states?',
@@ -50,7 +53,11 @@ export function McpSettings(props: {
       }))
     )
       return
+
+    const scope = preferences.selectedScopeKey()
+
     if (context.signal.aborted || scope !== preferences.selectedScopeKey()) throw new Error('Preference scope changed.')
+
     preferences.resetMcpStates()
     await preferences.flush()
   }
@@ -104,10 +111,14 @@ export function McpSettings(props: {
                       value: String(preferences.selectedSectionItemLimit('mcp')),
                       submit: 'Save',
                     })
+
                     if (value === undefined) return
+
                     if (context.signal.aborted || scope !== preferences.selectedScopeKey())
                       throw new Error('Preference scope changed.')
+
                     if (!/^\d+$/.test(value.trim())) throw new Error('Enter a non-negative whole number.')
+
                     preferences.setSectionItemLimit('mcp', Number(value))
                     await preferences.flush()
                   }, 'Item limit saved.')

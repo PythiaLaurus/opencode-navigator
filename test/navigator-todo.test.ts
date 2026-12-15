@@ -51,6 +51,7 @@ test('the MCP-only server restores read-only defaults without Todo, quota or wri
         expect(Object.keys(definition.methods)).toEqual(['defaults'])
         handlers = value
         calls.push('rpc.register')
+
         return {
           dispose: async () => {
             calls.push('rpc.dispose')
@@ -70,6 +71,7 @@ test('the MCP-only server restores read-only defaults without Todo, quota or wri
       },
     },
   } as unknown as Plugin.Context
+
   try {
     await mkdir(join(root, '.opencode'))
     await writeFile(
@@ -83,10 +85,13 @@ test('the MCP-only server restores read-only defaults without Todo, quota or wri
     const cleanup = await server.setup(host)
     const context = { signal: new AbortController().signal }
     const result = JSON.parse(await handlers.defaults({ sessionID: 'synthetic' }, context))
+
     expect(result.defaults.mcpServerGroups.synthetic).toBe('Test group')
     expect(result.defaults.mcpPresets['Test preset'].synthetic).toBe('enabled')
     directory = '/synthetic/stale'
-    await expect(handlers.defaults({ sessionID: 'synthetic' }, context)).rejects.toThrow('location changed')
+    await Promise.resolve(
+      expect(handlers.defaults({ sessionID: 'synthetic' }, context)).rejects.toThrow('location changed'),
+    )
     await cleanup?.()
     expect(calls).toEqual(['rpc.register', 'rpc.dispose'])
   } finally {

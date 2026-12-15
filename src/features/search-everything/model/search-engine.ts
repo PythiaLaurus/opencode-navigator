@@ -31,7 +31,7 @@ export type SearchResult = SearchEntry &
   (
     | { group: 'Skills'; skill: SkillInfo }
     | { group: 'Subagents'; sessionID: string }
-    | { group: 'MCP'; server: string; connected?: boolean; pending?: boolean }
+    | { group: 'MCP'; server: string; connected?: boolean; pending?: boolean; operationPending?: boolean }
     | { group: 'Actions'; command: QuickActionId }
   )
 
@@ -89,7 +89,7 @@ export function buildSearchCandidates(input: {
       title: item.name,
       description: [
         input.mcpGroups?.[item.name],
-        item.status !== 'pending' && (mcpToggleAction(item.status) === 'disconnect' ? 'Disconnect' : 'Connect'),
+        mcpToggleAction(item.status) === 'disconnect' ? 'Disconnect' : 'Connect',
         item.status === 'pending' ? undefined : item.status,
         input.mcpErrorMode === 'details' ? undefined : item.error,
       ]
@@ -100,6 +100,7 @@ export function buildSearchCandidates(input: {
       server: item.name,
       connected: item.status === 'connected',
       pending: item.status === 'pending' || input.mcpPending?.(item.name) === true,
+      operationPending: input.mcpPending?.(item.name) === true,
       ...(input.mcpErrorMode === 'details' &&
         item.error && {
           information: { title: `MCP · ${item.name}`, body: `Status: ${item.status}\n\n${item.error}` },

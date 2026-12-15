@@ -3,8 +3,7 @@ import { createMcpPresetPreview } from '../../features/sidebar-settings/model'
 
 import { createGuiSettingsAccess } from './adapters/settings-access'
 
-import type { McpItem } from '../../entities/mcp/model'
-import type { McpController } from '../../entities/mcp/model'
+import type { McpController, McpItem } from '../../entities/mcp/model'
 import type { PreferencesController } from '../../entities/preferences/model'
 import type { Context } from '@opencode/plugin/gui'
 

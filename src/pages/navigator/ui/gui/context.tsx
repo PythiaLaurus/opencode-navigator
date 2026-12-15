@@ -56,9 +56,11 @@ export const McpGuiContext = createContext<McpGuiServices>()
 
 export function useMcpGui(): McpGuiServices {
   const mcp = useContext(McpGuiContext)
+
   if (mcp) return mcp
 
   const services = useNavigatorGui()
+
   return {
     ...services,
     runtime: {
