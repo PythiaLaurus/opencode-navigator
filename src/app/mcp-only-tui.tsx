@@ -29,6 +29,7 @@ async function setupMcp(
   host?: OpenCodeV2Plugin.Context,
 ) {
   const configured = await loadConfiguredDefaults(api, options, readProject)
+
   configured.layout = { ...configured.layout, expanded: { mcp: true, ...configured.layout?.expanded } }
   const preferences = createPreferencesController(
     api,
@@ -85,6 +86,7 @@ async function setupMcp(
 
   function Content() {
     onCleanup(() => interaction.setContentRoot(undefined))
+
     return (
       <IconProvider style={preferences.lspIconStyle} multilineCorners={preferences.cornerFont}>
         <box
@@ -131,28 +133,35 @@ async function setupMcp(
 export const setupOpenCodeV1: TuiPlugin = async (api, options) => {
   await setupMcp(api, options, async () => {
     if (!api.client?.file?.read || !api.state.path.worktree) return
+
     const result = await api.client.file.read({ directory: api.state.path.worktree, path: '.opencode/navigator.json' })
+
     if (result.error) {
       if (result.response.status === 404) return
+
       throw result.error
     }
+
     return result.data?.type === 'text' ? result.data.content : undefined
   })
 }
 
 export const setupOpenCodeV2: OpenCodeV2Plugin.Definition['setup'] = async (context) => {
   const adapter = createOpenCodeV2Api(context, true)
+
   await setupMcp(
     adapter.api,
     context.options as never,
     async () => {
       if (!context.client.file?.read) return
+
       return new TextDecoder().decode(
         await context.client.file.read({ location: context.location, path: '.opencode/navigator.json' }),
       )
     },
     context,
   )
+
   return () => adapter.dispose()
 }
 
@@ -161,4 +170,5 @@ const plugin: TuiPluginModule & OpenCodeV2Plugin.Definition & { id: string } = {
   tui: setupOpenCodeV1,
   setup: setupOpenCodeV2,
 }
+
 export default plugin

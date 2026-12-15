@@ -89,9 +89,11 @@ const directory=session?.directory??api.state.path.directory
 const workspace=session?.workspaceID
 return{key:JSON.stringify([directory,workspace??null]),routing:{directory,...workspace&&{workspace}}}}
 
-function mcpToggleAction(status){if(status==="pending")
+function mcpToggleAction(status){if(status==="disabled")
+return "connect"
+if(status==="connected"||status==="failed"||status==="needs_auth"||status==="needs_client_registration"||status==="pending")
+return "disconnect"
 return
-return status==="connected"?"disconnect":"connect"
 }
 function layoutPresetPreview(current,preset){const parsed=parseSectionLayout(preset)
 if(!parsed)
@@ -200,9 +202,11 @@ try{return await refresh()
 throw error
 await (options.wait??wait)(delays[attempt],options.signal)
 }}}
-function mcpToggleAction2(status){if(status==="pending")
+function mcpToggleAction2(status){if(status==="disabled")
+return "connect"
+if(status==="connected"||status==="failed"||status==="needs_auth"||status==="needs_client_registration"||status==="pending")
+return "disconnect"
 return
-return status==="connected"?"disconnect":"connect"
 }
 var BUCKET_RANK={Favorites:0,Ungrouped:2}
 function mcpGroupToggleAction(items){if(items.some((item)=>mcpToggleAction2(item.status)==="connect"))
@@ -236,6 +240,12 @@ return
 return Object.keys(presets).sort((left,right)=>left.localeCompare(right)).find((name)=>{const states=presets[name]
 return Object.keys(states).length===items.length&&items.every((item)=>item.status==="connected"&&states[item.name]==="enabled"||item.status==="disabled"&&states[item.name]==="disabled")
 })
+}
+function mcpRestoreAction(status,desired){if(desired==="disabled")
+return mcpToggleAction2(status)==="disconnect"?"disconnect":undefined
+if(desired!=="enabled"||status==="connected"||status==="pending")
+return
+return mcpToggleAction2(status)==="connect"||status==="failed"||status==="needs_auth"||status==="needs_client_registration"?"connect":undefined
 }
 function createMcpModel(options,persist,preferences){const{source}=options
 const [snapshots,setSnapshots]=createSignal2({})
@@ -338,25 +348,42 @@ return request
 async function changeServer(current,name,action,operation=`${action} MCP server`,refreshAfter=true){requireChange(action,current)
 const key=serverKey(current,name)
 const pending=mutations.get(key)
-if(pending)
-return pending
+if(pending){if(action!=="disconnect"||pending.action!=="connect")
+return pending.promise
+pending.cancel()
+}
 const requestState=serverRequests.start(key,operation,false)
 if(!requestState)
-return mutations.get(key)
+return mutations.get(key)?.promise
 changeMutationCount(current,1)
-const request=options.change(current,name,action,requestState.signal).then(()=>{requestState.succeed()
+let released=false
+const releaseMutation=()=>{if(released)
+return
+released=true
+changeMutationCount(current,-1)
+}
+const request=options.change(current,name,action,requestState.signal).then(()=>{if(mutations.get(key)?.promise!==request)
+return
+requestState.succeed()
 mutationRetries.delete(key)
 clearBulkFailure(current,name)
-}).catch((error)=>{requestState.fail(error)
+}).catch((error)=>{if(mutations.get(key)?.promise===request){requestState.fail(error)
 if(!requestState.signal.aborted&&!isAbortError(error)){mutationRetries.set(key,()=>changeServer(current,name,action,operation))
-}
+}}
 throw error
 }).finally(()=>{requestState.finish()
-changeMutationCount(current,-1)
-if(mutations.get(key)===request)
+releaseMutation()
+if(mutations.get(key)?.promise===request)
 mutations.delete(key)
 })
-mutations.set(key,request)
+const cancel=()=>{const active=mutations.get(key)
+if(!active||active.promise!==request)
+return
+mutations.delete(key)
+serverRequests.abort(key)
+releaseMutation()
+}
+mutations.set(key,{action,promise:request,cancel})
 await request
 if(refreshAfter)
 await refresh(current,true)
@@ -368,7 +395,8 @@ preferences.setDesiredMcpState(current.scope,name,disabled?"disabled":"enabled")
 async function toggle(name){const current=target()
 const item=list(current).find((candidate)=>candidate.name===name)
 const action=item&&mcpToggleAction2(item.status)
-if(!action||mutations.has(serverKey(current,name)))
+const pending=mutations.get(serverKey(current,name))
+if(!action||pending&&!(action==="disconnect"&&pending.action==="connect"))
 return
 requireChange(action,current)
 activation += 1
@@ -388,13 +416,11 @@ return
 const results=await Promise.allSettled(items.map(async (item)=>{if(!persist()||generation!==activation||target().key!==current.key)
 return
 const desired=preferences.desiredMcpState(current.scope,item.name)
-const action=mcpToggleAction2(item.status)
-if(action&&!canChange(action,current))
+const action=mcpRestoreAction(item.status,desired)
+if(!action||!canChange(action,current))
 return
-if(desired==="disabled"&&action==="disconnect"){await changeServer(current,item.name,"disconnect","restore MCP preference",false)
-}
-if(desired==="enabled"&&action==="connect"){await changeServer(current,item.name,"connect","restore MCP preference",false)
-}}))
+await changeServer(current,item.name,action,"restore MCP preference",false)
+}))
 const failed=options.signal?.aborted?[]:results.flatMap((result,index)=>result.status==="rejected"&&!isAbortError(result.reason)?[items[index].name]:[])
 if(failed.length>0){options.notifications.show({variant:"warning",title:"MCP preferences",message:`Could not restore: ${failed.join(", ")}`
 })
@@ -501,7 +527,7 @@ if(!action||!canChange(action,current))
 return
 resetSelectedPreset(current)
 if(action==="connect"){for(const item of items)
-if(item.status==="connected")
+if(mcpToggleAction2(item.status)==="disconnect")
 save(current,item.name,false)
 }
 return changeMany({action,group},items.filter((item)=>mcpToggleAction2(item.status)===action).map((item)=>({name:item.name,action})),current)
@@ -3077,33 +3103,39 @@ dialogs.open(()=>_$createComponent(SelectionMenu,{api,title:"Navigator \xB7 MCP 
 },{title:"MCP item limit",value:"limit",description:String(preferences.selectedSectionItemLimit("mcp")||"All")
 },{title:"Reload preferences",value:"reload",description:"Read saved changes from other clients"
 },{title:"Clear remembered MCP states",value:"clear",description:"Current connections stay unchanged"
-},{title:`Navigator ${"1.2.2"}`,value:"version",description:"MCP-only fork; revision pinned"
+},{title:`Navigator ${"1.2.3"}`,value:"version",description:"MCP-only fork; revision pinned"
 }]
 },onSelect:({value
-})=>{switch(value){case "groups":dialogs.open(()=>_$createComponent(McpGroupsDialog,{api,preferences,mcp
+})=>{switch(value){case "groups":{dialogs.open(()=>_$createComponent(McpGroupsDialog,{api,preferences,mcp
 }))
 break
-case "presets":dialogs.close()
+}
+case "presets":{dialogs.close()
 openMcpPresets(api,mcp,preferences)
 break
-case "scope":dialogs.open(()=>_$createComponent(SelectionMenu,{api,title:"MCP preference scope",get options(){return [{title:"Global",value:"global",description:"All worktrees"
+}
+case "scope":{dialogs.open(()=>_$createComponent(SelectionMenu,{api,title:"MCP preference scope",get options(){return [{title:"Global",value:"global",description:"All worktrees"
 },...preferences.canUseWorktreeScope()?[{title:"Current worktree",value:"worktree",description:"This worktree only"
 }]:[]]
 },onSelect:(option)=>{preferences.setPreferenceScope(option.value==="worktree"?"worktree":"global")
 dialogs.back()
 }}))
 break
-case "persist":preferences.toggleMcpPersistence()
+}
+case "persist":{preferences.toggleMcpPersistence()
 break
-case "limit":dialogs.prompt({title:"MCP item limit",value:String(preferences.selectedSectionItemLimit("mcp")),onConfirm(input){if(!/^\d+$/.test(input.trim()))
+}
+case "limit":{dialogs.prompt({title:"MCP item limit",value:String(preferences.selectedSectionItemLimit("mcp")),onConfirm(input){if(!/^\d+$/.test(input.trim()))
 throw new Error("Enter a non-negative whole number (0 for All)")
 preferences.setSectionItemLimit("mcp",Number(input))
 dialogs.back()
 }})
 break
-case "reload":preferences.reloadFromFile().catch((error)=>api.ui.toast({variant:"error",title:"MCP preferences",message:String(error)
+}
+case "reload":{preferences.reloadFromFile().catch((error)=>api.ui.toast({variant:"error",title:"MCP preferences",message:String(error)
 }))
 break
+}
 case "clear":{const scope=preferences.selectedScopeKey()
 dialogs.open(()=>_$createComponent(SelectionMenu,{api,title:"Forget remembered MCP states?",options:[{title:"Cancel",value:"cancel",description:"Keep remembered states"
 },{title:"Clear",value:"clear",description:"Connections stay unchanged"
@@ -4204,7 +4236,7 @@ return status==="connected"?"connected":"disconnected"
 }
 function McpGroupHeader(props){const icons=useIcons()
 const id=()=>`${PLUGIN_ID}.mcp.group.${props.bucket}`
-const item=useSidebarItem(props.api,props.interaction,{id:id(),position:()=>props.position,disabled:()=>props.disabled||props.status==="pending",activate:props.onToggle
+const item=useSidebarItem(props.api,props.interaction,{id:id(),position:()=>props.position,disabled:()=>props.disabled,activate:props.onToggle
 })
 return _$createComponent(SelectionBox,{ref:(node)=>item.ref(node),get id(){return id()
 },height:1,get marginTop(){return props.marginTop
@@ -4371,7 +4403,7 @@ function McpRow(props){const{api,interaction,grouped
 const icons=useIcons()
 const dialogs=useDialogs(api)
 const theme=()=>api.theme.current
-const busy=()=>props.state.status==="loading"||props.state.status==="refreshing"||props.item.status==="pending"
+const busy=()=>props.state.status==="loading"||props.state.status==="refreshing"
 const error=()=>props.state.error
 const disabled=()=>props.disabled||busy()
 const id=()=>`${PLUGIN_ID}.mcp.${props.item.name}`

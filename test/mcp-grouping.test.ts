@@ -27,7 +27,15 @@ test('an MCP group connects remaining eligible servers before disconnecting conn
   expect(mcpGroupToggleAction([connected, disabled])).toBe('connect')
   expect(mcpGroupToggleAction([connected])).toBe('disconnect')
   expect(mcpGroupToggleAction([])).toBeUndefined()
-  expect(mcpGroupToggleAction([{ name: 'broken', status: 'failed' }])).toBe('connect')
+  expect(mcpGroupToggleAction([{ name: 'broken', status: 'failed' }])).toBe('disconnect')
+  expect(mcpGroupToggleAction([connected, { name: 'broken', status: 'failed' }])).toBe('disconnect')
+  expect(mcpGroupToggleAction([{ name: 'waiting', status: 'pending' }])).toBe('disconnect')
+  expect(
+    mcpGroupToggleAction([
+      { name: 'broken', status: 'needs_auth' },
+      { name: 'waiting', status: 'pending' },
+    ]),
+  ).toBe('disconnect')
 })
 
 test('MCP group indicator reflects the full bucket rather than the next action', () => {

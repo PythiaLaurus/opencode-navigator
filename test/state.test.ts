@@ -35,13 +35,18 @@ describe('MCP toggle action', () => {
     expect(mcpToggleAction('connected')).toBe('disconnect')
   })
 
-  test('connects disabled and recoverable servers', () => {
+  test('connects disabled servers', () => {
     expect(mcpToggleAction('disabled')).toBe('connect')
-    expect(mcpToggleAction('failed')).toBe('connect')
-    expect(mcpToggleAction('needs_auth')).toBe('connect')
   })
 
-  test('ignores pending servers', () => {
-    expect(mcpToggleAction('pending')).toBeUndefined()
+  test('disconnects enabled but unhealthy or pending servers', () => {
+    expect(mcpToggleAction('failed')).toBe('disconnect')
+    expect(mcpToggleAction('needs_auth')).toBe('disconnect')
+    expect(mcpToggleAction('needs_client_registration')).toBe('disconnect')
+    expect(mcpToggleAction('pending')).toBe('disconnect')
+  })
+
+  test('ignores unknown states', () => {
+    expect(mcpToggleAction('unknown')).toBeUndefined()
   })
 })

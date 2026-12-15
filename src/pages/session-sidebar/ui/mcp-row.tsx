@@ -30,8 +30,7 @@ export function McpRow(props: {
   const icons = useIcons()
   const dialogs = useDialogs(api)
   const theme = () => api.theme.current
-  const busy = () =>
-    props.state.status === 'loading' || props.state.status === 'refreshing' || props.item.status === 'pending'
+  const busy = () => props.state.status === 'loading' || props.state.status === 'refreshing'
   const error = () => props.state.error
   const disabled = () => props.disabled || busy()
   const id = () => `${PLUGIN_ID}.mcp.${props.item.name}`

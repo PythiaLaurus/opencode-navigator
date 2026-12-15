@@ -17,8 +17,10 @@ export const setup: Plugin.Setup = (context) => {
   const panelKey = `${context.id}:navigator`
   const settingsID = `${context.id}.settings`
   const settings = () => context.layout.settings(settingsID)
+
   function open() {
     const session = context.sessions.current()
+
     if (session) context.layout.open(panelKey, session)
   }
 
@@ -28,10 +30,13 @@ export const setup: Plugin.Setup = (context) => {
     enabled: Boolean(context.sessions.current()),
     run: open,
   }))
+
   if (MenuItem)
     context.add(MenuItem, (): SessionPanelMenuItem | undefined => {
       const session = context.sessions.current()
+
       if (!session) return
+
       return {
         menu: 'session.panel',
         id: 'open',
@@ -42,6 +47,7 @@ export const setup: Plugin.Setup = (context) => {
         run: open,
       }
     })
+
   context.add(Panel, {
     id: 'navigator',
     region: 'side',

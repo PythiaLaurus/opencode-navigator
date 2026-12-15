@@ -130,6 +130,7 @@ export function createOpenCodeV2Api(context: Plugin.Context, mcpOnly = false) {
       return todo ? { todo } : undefined
     },
   })
+
   if (!mcpOnly) bindToolbarActionState(context, api)
 
   return {

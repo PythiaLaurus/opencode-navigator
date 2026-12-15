@@ -18,7 +18,7 @@ import {
 } from "./chunk-0b8e7yd9.js";
 import {
   McpPresetPreview
-} from "./chunk-qa0rnh4x.js";
+} from "./chunk-9knhpk79.js";
 import {
   openToolbarPin2
 } from "./chunk-m8nnk44g.js";
@@ -38,7 +38,7 @@ import {
   serverFileTarget
 } from "./chunk-33r0f861.js";
 import"./chunk-qmntexwm.js";
-import"./chunk-v6bz59xn.js";
+import"./chunk-4j3yh7h0.js";
 
 // src/code-mode.tsx
 import { createComponent as _$createComponent53 } from "@opentui/solid";
@@ -1631,9 +1631,11 @@ import { createSignal as createSignal8 } from "solid-js";
 
 // src/entities/mcp/model/status.ts
 function mcpToggleAction(status) {
-  if (status === "pending")
-    return;
-  return status === "connected" ? "disconnect" : "connect";
+  if (status === "disabled")
+    return "connect";
+  if (status === "connected" || status === "failed" || status === "needs_auth" || status === "needs_client_registration" || status === "pending")
+    return "disconnect";
+  return;
 }
 
 // src/entities/mcp/model/grouping.ts
@@ -2244,7 +2246,7 @@ function McpGroupHeader(props) {
   const item = useSidebarItem(props.api, props.interaction, {
     id: id(),
     position: () => props.position,
-    disabled: () => props.disabled || props.status === "pending",
+    disabled: () => props.disabled,
     activate: props.onToggle
   });
   return _$createComponent19(SelectionBox5, {
@@ -2567,7 +2569,7 @@ function McpRow(props) {
   const icons = useIcons9();
   const dialogs = useDialogs4(api);
   const theme = () => api.theme.current;
-  const busy = () => props.state.status === "loading" || props.state.status === "refreshing" || props.item.status === "pending";
+  const busy = () => props.state.status === "loading" || props.state.status === "refreshing";
   const error = () => props.state.error;
   const disabled = () => props.disabled || busy();
   const id = () => `${PLUGIN_ID}.mcp.${props.item.name}`;

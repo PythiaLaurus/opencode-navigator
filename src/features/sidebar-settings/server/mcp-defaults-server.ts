@@ -8,5 +8,6 @@ export async function setupMcpDefaultsServer(host: Context) {
   const rpc = await host.rpc.register(NavigatorDefaultsRpc, {
     defaults: (input, context) => configuredDefaultsRequest(host, input as { sessionID?: string }, context.signal),
   })
+
   return () => rpc.dispose()
 }

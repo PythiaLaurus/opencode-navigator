@@ -705,3 +705,205 @@ test('external MCP changes clear a selected preset indicator', async () => {
   await controller.refresh(undefined, true)
   expect(controller.selectedPreset()).toBeUndefined()
 })
+
+test('turns off unhealthy and pending servers and allows reconnecting them', async () => {
+  for (const initial of ['failed', 'needs_auth', 'needs_client_registration', 'pending'] as const) {
+    let status: string = initial
+    const disconnects: string[] = []
+    const connects: string[] = []
+    const saved = preferences()
+    const api = {
+      route: { current: { name: 'home' } },
+      state: {
+        path: { worktree: '/repo', directory: '/repo' },
+        mcp: () => [{ name: 'wiki', status }],
+      },
+      client: {
+        mcp: {
+          status: () => Promise.resolve({ data: { wiki: { status } } }),
+          connect: ({ name }: { name: string }) => {
+            connects.push(name)
+            status = 'connected'
+
+            return Promise.resolve({ data: true })
+          },
+          disconnect: ({ name }: { name: string }) => {
+            disconnects.push(name)
+            status = 'disabled'
+
+            return Promise.resolve({ data: true })
+          },
+        },
+      },
+      ui: { toast: () => {} },
+      lifecycle: { signal: new AbortController().signal },
+    } as unknown as TuiPluginApi
+    const controller = createMcpController(api, () => true, saved.access)
+
+    await controller.refresh()
+    await controller.toggle('wiki')
+    expect(disconnects).toEqual(['wiki'])
+    expect(connects).toEqual([])
+    expect(saved.values()).toEqual({ wiki: 'disabled' })
+    expect(controller.list()).toEqual([{ name: 'wiki', status: 'disabled', error: undefined }])
+
+    await controller.toggle('wiki')
+    expect(connects).toEqual(['wiki'])
+    expect(saved.values()).toEqual({ wiki: 'enabled' })
+    expect(controller.list()).toEqual([{ name: 'wiki', status: 'connected', error: undefined }])
+  }
+})
+
+test('a pending connect can be turned off while its mutation is still in flight', async () => {
+  let status = 'disabled'
+  const calls: string[] = []
+  const saved = preferences()
+  const api = {
+    route: { current: { name: 'home' } },
+    state: {
+      path: { worktree: '/repo', directory: '/repo' },
+      mcp: () => [{ name: 'wiki', status }],
+    },
+    client: {
+      mcp: {
+        status: () => Promise.resolve({ data: { wiki: { status } } }),
+        connect: (_input: unknown, options: { signal: AbortSignal }) => {
+          calls.push('connect')
+          status = 'pending'
+
+          return new Promise((_resolve, reject) => {
+            const abort = () => reject(new DOMException('Aborted', 'AbortError'))
+
+            if (options.signal.aborted) return abort()
+
+            options.signal.addEventListener('abort', abort, { once: true })
+          })
+        },
+        disconnect: () => {
+          calls.push('disconnect')
+          status = 'disabled'
+
+          return Promise.resolve({ data: true })
+        },
+      },
+    },
+    ui: { toast: () => {} },
+    lifecycle: { signal: new AbortController().signal },
+  } as unknown as TuiPluginApi
+  const controller = createMcpController(api, () => true, saved.access)
+
+  await controller.refresh()
+  const connecting = controller.toggle('wiki').catch((error) => error)
+
+  expect(calls).toEqual(['connect'])
+  expect(controller.mutating()).toBe(true)
+  await controller.refresh(undefined, true)
+  expect(controller.list()).toEqual([{ name: 'wiki', status: 'pending' }])
+
+  await controller.toggle('wiki')
+  expect(calls).toEqual(['connect', 'disconnect'])
+  expect(saved.values()).toEqual({ wiki: 'disabled' })
+  expect(controller.mutating()).toBe(false)
+  expect(await connecting).toMatchObject({ name: 'AbortError' })
+})
+
+test('group and bulk controls disconnect failed and pending servers', async () => {
+  const statuses: Record<string, string> = { alpha: 'failed', beta: 'pending', gamma: 'disabled' }
+  const calls: string[] = []
+  const saved = preferences()
+  const api = {
+    route: { current: { name: 'home' } },
+    state: {
+      path: { worktree: '/repo', directory: '/repo' },
+      mcp: () => Object.entries(statuses).map(([name, status]) => ({ name, status })),
+    },
+    client: {
+      mcp: {
+        status: () =>
+          Promise.resolve({
+            data: Object.fromEntries(Object.entries(statuses).map(([name, status]) => [name, { status }])),
+          }),
+        connect: ({ name }: { name: string }) => {
+          calls.push(`connect:${name}`)
+          statuses[name] = 'connected'
+
+          return Promise.resolve({ data: true })
+        },
+        disconnect: ({ name }: { name: string }) => {
+          calls.push(`disconnect:${name}`)
+          statuses[name] = 'disabled'
+
+          return Promise.resolve({ data: true })
+        },
+      },
+    },
+    ui: { toast: () => {} },
+    lifecycle: { signal: new AbortController().signal },
+  } as unknown as TuiPluginApi
+  const controller = createMcpController(api, () => true, saved.access)
+
+  await controller.refresh()
+  await controller.toggleGroup('Docs', ['alpha', 'beta'], controller.target())
+  expect(calls).toEqual(['disconnect:alpha', 'disconnect:beta'])
+  expect(saved.values()).toEqual({ alpha: 'disabled', beta: 'disabled' })
+  expect(controller.bulkState()).toMatchObject({ action: 'disconnect', status: 'ready', failed: [] })
+
+  statuses.alpha = 'failed'
+  statuses.beta = 'pending'
+  statuses.gamma = 'disabled'
+  calls.length = 0
+  await controller.refresh(undefined, true)
+  await controller.connectAll()
+  expect(calls).toEqual(['connect:gamma'])
+
+  statuses.alpha = 'failed'
+  statuses.beta = 'pending'
+  calls.length = 0
+  await controller.refresh(undefined, true)
+  await controller.disconnectAll()
+  expect(calls.sort()).toEqual(['disconnect:alpha', 'disconnect:beta', 'disconnect:gamma'])
+  expect(saved.values()).toMatchObject({ alpha: 'disabled', beta: 'disabled', gamma: 'disabled' })
+})
+
+test('restores remembered states for failed and pending servers', async () => {
+  const statuses: Record<string, string> = { tracker: 'pending', wiki: 'failed' }
+  const calls: string[] = []
+  const saved = preferences({ tracker: 'disabled', wiki: 'enabled' })
+  const api = {
+    route: { current: { name: 'home' } },
+    state: {
+      path: { worktree: '/repo', directory: '/repo' },
+      mcp: () => Object.entries(statuses).map(([name, status]) => ({ name, status })),
+    },
+    client: {
+      mcp: {
+        status: () =>
+          Promise.resolve({
+            data: Object.fromEntries(Object.entries(statuses).map(([name, status]) => [name, { status }])),
+          }),
+        connect: ({ name }: { name: string }) => {
+          calls.push(`connect:${name}`)
+          statuses[name] = 'connected'
+
+          return Promise.resolve({ data: true })
+        },
+        disconnect: ({ name }: { name: string }) => {
+          calls.push(`disconnect:${name}`)
+          statuses[name] = 'disabled'
+
+          return Promise.resolve({ data: true })
+        },
+      },
+    },
+    ui: { toast: () => {} },
+    lifecycle: { signal: new AbortController().signal },
+  } as unknown as TuiPluginApi
+  const controller = createMcpController(api, () => true, saved.access)
+
+  await controller.activate()
+  expect(calls.sort()).toEqual(['connect:wiki', 'disconnect:tracker'])
+  expect(controller.list()).toEqual([
+    { name: 'tracker', status: 'disabled', error: undefined },
+    { name: 'wiki', status: 'connected', error: undefined },
+  ])
+})

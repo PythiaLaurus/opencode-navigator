@@ -172,7 +172,7 @@ test('the packaged plugin mounts every slot and aborts in-flight work on disposa
       { width: 50, height: 40 },
     )
     await sidebar.flush()
-    for (let attempt = 0; attempt < 20 && requestSignals.length < 1; attempt++) {
+    for (let attempt = 0; attempt < 20 && requestSignals.length === 0; attempt++) {
       await Bun.sleep(10)
       await sidebar.flush()
     }

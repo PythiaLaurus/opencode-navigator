@@ -24,7 +24,7 @@ export function McpGroupHeader(props: {
   const item = useSidebarItem(props.api, props.interaction, {
     id: id(),
     position: () => props.position,
-    disabled: () => props.disabled || props.status === 'pending',
+    disabled: () => props.disabled,
     activate: props.onToggle,
   })
 

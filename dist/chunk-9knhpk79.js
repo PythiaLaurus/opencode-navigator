@@ -5,7 +5,7 @@ import {
 } from "./chunk-g1wvkbk3.js";
 import {
   mcpPresetPreview
-} from "./chunk-v6bz59xn.js";
+} from "./chunk-4j3yh7h0.js";
 
 // src/features/sidebar-settings/ui/layout-preset-preview.tsx
 import { mergeProps as _$mergeProps2 } from "@opentui/solid";
